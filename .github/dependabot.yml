@@ -42,3 +42,24 @@ updates:
         update-types:
           - "minor"
           - "patch"
+
+  # openCoreEMR packaging (oce/, local-build only). Unlike the source pins
+  # above, these are the image's add-ons, and a stale one has already cost a
+  # bug fix (hermes-webui approvals), so they get version updates.
+  - package-ecosystem: "docker"
+    directory: "/oce"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    ignore:
+      # A bake named context (upstream's own Dockerfile), not a registry image.
+      - dependency-name: "hermes"
+    commit-message:
+      prefix: "build(oce)"
+  - package-ecosystem: "pip"
+    directory: "/oce"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "build(oce)"
