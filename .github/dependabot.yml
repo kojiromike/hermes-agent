@@ -54,6 +54,9 @@ updates:
     ignore:
       # A bake named context (upstream's own Dockerfile), not a registry image.
       - dependency-name: "hermes"
+    labels:
+      - "dependencies"
+      - "docker"
     commit-message:
       prefix: "build(oce)"
   - package-ecosystem: "pip"
@@ -61,5 +64,8 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    labels:
+      - "dependencies"
+      - "python"
     commit-message:
       prefix: "build(oce)"
