@@ -11,7 +11,7 @@ FROM ghcr.io/nesquena/hermes-webui:0.52.757@sha256:322aa62ee4bc6897f46bc59aa9669
 # Hermes's Python (3.14) lacks PyYAML, which hermes-webui needs. It goes in a
 # directory of its own, on the web UI's PYTHONPATH only, so Hermes's
 # environment is unchanged.
-FROM python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS webui-site
+FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS webui-site
 COPY webui-requirements.txt /tmp/webui-requirements.txt
 RUN pip install --no-cache-dir --require-hashes --only-binary=:all: \
       --target /out/site -r /tmp/webui-requirements.txt
