@@ -1,0 +1,96 @@
+# Builds and publishes the image openCoreEMR runs (oce/docker-bake.hcl) when a
+# local-build release is tagged oce/vX.Y.Z-oce.N. The image tag drops the
+# "oce/" prefix: ghcr.io/kojiromike/hermes-agent:vX.Y.Z-oce.N.
+#
+# The prefix keeps these tags clear of upstream workflows that fire on v*.
+name: OCE image
+
+on:
+  push:
+    tags:
+      - 'oce/v*'
+
+permissions: {}
+
+concurrency:
+  group: oce-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # provenance signing
+      attestations: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the image tag
+        id: tag
+        run: echo "value=${GITHUB_REF_NAME#oce/}" >> "$GITHUB_OUTPUT"
+
+      # Upstream's image is several GB, and the runner's root disk is ~14 GB.
+      - name: Free runner disk space
+        run: |
+          df -h /
+          sudo rm -rf /opt/ghc \
+                      /opt/hostedtoolcache/CodeQL \
+                      /usr/local/lib/android \
+                      /usr/local/share/powershell \
+                      /usr/share/dotnet \
+                      /usr/share/swift
+          df -h /
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121 # v4.1.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        id: bake
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+          REVISION: ${{ github.sha }}
+        with:
+          source: .
+          files: oce/docker-bake.hcl
+          push: true
+
+      - name: Read the pushed digest
+        id: digest
+        env:
+          METADATA: ${{ steps.bake.outputs.metadata }}
+        run: echo "value=$(jq -r '.oce["containerimage.digest"]' <<< "$METADATA")" >> "$GITHUB_OUTPUT"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/${{ github.repository_owner }}/hermes-agent
+          subject-digest: ${{ steps.digest.outputs.value }}
+          push-to-registry: true
+
+      - name: Summary
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+          DIGEST: ${{ steps.digest.outputs.value }}
+        run: |
+          {
+            echo '## Image pushed'
+            echo
+            echo '```'
+            echo "ghcr.io/${GITHUB_REPOSITORY_OWNER}/hermes-agent:${TAG}@${DIGEST}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
