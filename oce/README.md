@@ -17,4 +17,4 @@ git push fork oce/v0.23.5-oce.1
 
 ## What the image adds
 
-`oce/Dockerfile` adds hermes-webui, copied from its published image, and the PyYAML it needs on Hermes's Python. Both are pinned by digest or hash in this directory, and Dependabot (configured in `.github/dependabot.yml`, read from `local-build` as the fork's default branch) opens weekly PRs against `local-build` to move them.
+`oce/Dockerfile` adds hermes-webui, copied from its published image, and the PyYAML it needs on Hermes's Python. Both are pinned by digest or hash in this directory. Nothing bumps them automatically: GitHub will not keep Dependabot version updates turned on for this fork (the setting reverts on save; the `oce/` entries in `.github/dependabot.yml` take effect if that ever changes). So at each re-cut, move the hermes-webui pin to its latest release and refresh the `python:3.14-slim` digest and the PyYAML hashes before tagging.
