@@ -6,7 +6,7 @@
 # hermes-webui imports Hermes's own modules, so it runs on Hermes's Python,
 # not in its own image. Its published image is only the source of its code.
 
-FROM ghcr.io/nesquena/hermes-webui:0.52.757@sha256:322aa62ee4bc6897f46bc59aa9669ac460e2119d5fcc22efdc5c3f833562747c AS webui
+FROM ghcr.io/nesquena/hermes-webui:0.52.797@sha256:9a43f2f2d8228cf23c9c4bb7461a51aecfea9ab68978b214445aef67c5db8925 AS webui
 
 # Hermes's Python (3.14) lacks PyYAML, which hermes-webui needs. It goes in a
 # directory of its own, on the web UI's PYTHONPATH only, so Hermes's
