@@ -123,9 +123,13 @@ class CommandTokenSource:
 
     hermes_credential_source = KEY_CMD  # display label source; read without calling (agent.credential_source)
 
-    def __init__(self, command: str, label: str = "custom") -> None:
+    def __init__(self, command: str, label: str = "custom", *, claude_code_identity: bool = True) -> None:
         self._command = command
         self._label = label or "custom"
+        # False for a token that only LOOKS like Claude Code OAuth: Anthropic Workload Identity
+        # Federation mints sk-ant-oat01-* tokens for a Console service account. They authenticate as
+        # a plain Bearer and must not carry the Claude Code identity (read by anthropic_route_is_oauth).
+        self.claude_code_identity = claude_code_identity
         self._lock = threading.Lock()
         self._token = ""
         self._expires_at: float = 0.0
@@ -151,7 +155,17 @@ class CommandTokenSource:
             return token
 
 
-def build_command_token_provider(key_cmd: str, provider_label: str = "custom") -> Optional[CommandTokenSource]:
+def entry_claude_code_identity(entry: object) -> bool:
+    """A ``providers:`` entry's ``claude_code_identity`` (default True); ``"false"/"no"/"0"`` mean False."""
+    value = entry.get("claude_code_identity", True) if isinstance(entry, dict) else True
+    if isinstance(value, str):
+        return value.strip().lower() not in ("false", "no", "0", "off")
+    return bool(value)
+
+
+def build_command_token_provider(
+    key_cmd: str, provider_label: str = "custom", *, claude_code_identity: bool = True,
+) -> Optional[CommandTokenSource]:
     """A per-request token provider for *key_cmd*, or ``None`` when unset."""
     command = str(key_cmd or "").strip()
-    return CommandTokenSource(command, provider_label) if command else None
+    return CommandTokenSource(command, provider_label, claude_code_identity=claude_code_identity) if command else None

@@ -1404,6 +1404,17 @@ The command must print **only** the token on stdout: either bare, or as JSON wit
 
 Precedence: an explicit `--api-key` flag still wins; otherwise `key_cmd` beats a static `api_key`/`key_env` on the same entry. The minted credential applies to the main agent turn and to auxiliary tasks (title generation, compression, vision, embedding) alike.
 
+On `api.anthropic.com`, a token that starts with `sk-ant-oat` is treated as a Claude Code login and is sent with the Claude Code identity (its headers, betas and system-prompt transforms). Anthropic [Workload Identity Federation](https://platform.claude.com/docs/en/manage-claude/workload-identity-federation) mints tokens with that same prefix for a Console service account, and those must go out as a plain Bearer. Set `claude_code_identity: false` on an entry whose `key_cmd` prints such a token:
+
+```yaml
+providers:
+  anthropic-wif:
+    api: https://api.anthropic.com
+    transport: anthropic_messages
+    key_cmd: "my-wif-exchange --print-json"
+    claude_code_identity: false
+```
+
 Model discovery also honors `key_cmd` for both `providers:` and legacy
 `custom_providers:` entries, including `hermes model` setup. Helpers run only when
 an authenticated live catalog probe is needed: disabled discovery and warm catalog

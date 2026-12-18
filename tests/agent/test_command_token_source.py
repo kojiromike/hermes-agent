@@ -421,3 +421,17 @@ class TestExplicitCallableSurvivesCustomResolution:
     def test_string_key_is_still_stripped(self, monkeypatch, shape):
         seen = self._resolve(monkeypatch, shape, " sk-x ")
         assert seen.get("api_key") == "sk-x"
+
+
+def test_claude_code_identity_defaults_true_and_follows_the_entry():
+    from agent.command_token_source import build_command_token_provider, entry_claude_code_identity
+
+    assert build_command_token_provider("echo t", "p").claude_code_identity is True
+    assert build_command_token_provider("echo t", "p", claude_code_identity=False).claude_code_identity is False
+    assert build_command_token_provider("", "p", claude_code_identity=False) is None
+    assert entry_claude_code_identity({}) is True
+    assert entry_claude_code_identity({"claude_code_identity": False}) is False
+    for falsy in ("false", "No", "0", "off"):
+        assert entry_claude_code_identity({"claude_code_identity": falsy}) is False
+    assert entry_claude_code_identity({"claude_code_identity": "true"}) is True
+    assert entry_claude_code_identity(None) is True
