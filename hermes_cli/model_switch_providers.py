@@ -13,7 +13,7 @@ import time
 import threading as _threading
 from dataclasses import dataclass, field
 from typing import Any, List, Optional
-from agent.command_token_source import build_command_token_provider, materialize_probe_api_key
+from agent.command_token_source import build_command_token_provider, entry_claude_code_identity, materialize_probe_api_key
 from hermes_cli.providers import custom_provider_aliases, custom_provider_slug, get_label
 from utils import base_url_host_matches, same_base_url_origin
 
@@ -573,7 +573,8 @@ def _entry_api_mode(entry: dict) -> str | None:
 def _entry_credentials(entry: dict, *key_env_keys: str) -> tuple[Any, str, str]:
     """Unminted credential, env fallback, and stable grouping identity."""
     key_env = str(next((entry.get(k) for k in key_env_keys if entry.get(k)), "")).strip()
-    source = build_command_token_provider(entry.get("key_cmd", ""), entry.get("name") or "custom")
+    source = build_command_token_provider(entry.get("key_cmd", ""), entry.get("name") or "custom",
+                                          claude_code_identity=entry_claude_code_identity(entry))
     if source is not None:
         return source, key_env, source.cache_identity
     inline_api_key = str(entry.get("api_key", "") or "").strip()

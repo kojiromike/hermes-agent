@@ -653,8 +653,9 @@ def _entry_credential(rp, entry: dict[str, Any], name: str) -> Any:
     A placeholder ``api_key`` never hides a working ``key_env``."""
     key_cmd = _clean(entry.get("key_cmd"))
     if key_cmd:
-        from agent.command_token_source import build_command_token_provider
-        if (token_provider := build_command_token_provider(key_cmd, name)) is not None:
+        from agent.command_token_source import build_command_token_provider, entry_claude_code_identity
+        if (token_provider := build_command_token_provider(
+                key_cmd, name, claude_code_identity=entry_claude_code_identity(entry))) is not None:
             return token_provider
     candidates = (_clean(entry.get("api_key")), _key_env_secret(entry, f"custom provider '{name}'"))
     return next((c for c in candidates if rp.has_usable_secret(c)), "")

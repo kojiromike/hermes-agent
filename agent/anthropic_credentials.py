@@ -88,6 +88,11 @@ def anthropic_route_is_oauth(base_url: Any, credential: Any, *, provider: Option
     """
     if not (is_native_anthropic_host(base_url) or (provider or "").strip().lower() == "anthropic"):
         return False
+    # A token source that declares it is not a Claude Code login (a key_cmd entry with
+    # ``claude_code_identity: false``, e.g. Workload Identity Federation) never takes the identity,
+    # though its tokens share the sk-ant-oat01- prefix. Read without minting.
+    if getattr(credential, "claude_code_identity", True) is False:
+        return False
     if callable(credential) and not isinstance(credential, str):
         try:
             credential = credential()

@@ -73,3 +73,33 @@ def test_key_cmd_oauth_route_builds_claude_code_identity_on_main_and_aux_clients
     monkeypatch.setattr(aux, "_resolve_custom_runtime", lambda: ("https://api.minimax.io/anthropic", key_cmd, "anthropic_messages"))
     third_party_aux, _model = aux._try_custom_endpoint()
     assert isinstance(third_party_aux, AnthropicAuxiliaryClient) and third_party_aux.chat.completions._is_oauth is False
+
+
+def test_key_cmd_declared_not_claude_code_skips_identity_without_minting(monkeypatch):
+    """Workload Identity Federation tokens share the sk-ant-oat01- prefix with Claude Code OAuth but
+    belong to a Console service account: a ``claude_code_identity: false`` entry sends them as a
+    plain Bearer, with no Claude Code headers, betas or prompt transforms."""
+    pytest.importorskip("anthropic")
+    from agent.agent_init import _init_anthropic_client
+    from agent.anthropic_adapter import _OAUTH_ONLY_BETAS
+    import agent.command_token_source as cts
+
+    minted = []
+
+    def fake_mint(command, label):
+        minted.append(command)
+        return OAUTH, 600.0
+
+    monkeypatch.setattr(cts, "_mint", fake_mint)
+    source = cts.CommandTokenSource("print-wif-token", "anthropic-wif", claude_code_identity=False)
+
+    assert anthropic_route_is_oauth("https://api.anthropic.com", source) is False
+    assert anthropic_route_is_oauth("", source, provider="anthropic") is False
+    assert minted == []  # classified from the declaration, never by minting
+
+    agent = SimpleNamespace(provider="anthropic-wif", model="claude-sonnet-5-5", quiet_mode=True)
+    _init_anthropic_client(agent, source, "https://api.anthropic.com", None)
+    assert agent._is_anthropic_oauth is False
+    headers = agent._anthropic_client._custom_headers
+    assert "user-agent" not in headers and "x-app" not in headers
+    assert not any(beta in headers.get("anthropic-beta", "") for beta in _OAUTH_ONLY_BETAS)
