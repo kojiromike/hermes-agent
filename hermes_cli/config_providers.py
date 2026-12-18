@@ -123,7 +123,7 @@ _KNOWN_PROVIDER_KEYS = {
     "api_mode", "transport", "model", "default_model", "models", "models_discovered",
     "context_length", "rate_limit_delay", "request_timeout_seconds", "stale_timeout_seconds",
     "discover_models", "extra_body", "extra_headers", "capabilities", "ssl_ca_cert", "ssl_verify",
-    "catalog_provider", "session_affinity_header",
+    "catalog_provider", "session_affinity_header", "claude_code_identity",
     "gemini_api"}  # read by the gemini provider plugin (which Gemini API a model's calls use)
 
 
@@ -241,6 +241,9 @@ def _normalize_custom_provider_entry(
 
     _put("api_key", _stripped("api_key"))
     _put("key_cmd", _stripped("key_cmd"))
+    if "claude_code_identity" in entry:
+        from agent.command_token_source import entry_claude_code_identity
+        normalized["claude_code_identity"] = entry_claude_code_identity(entry)
     key_env = _stripped("key_env", "api_key_env")
     _put("key_env", key_env)
     if key_env and entry.get("api_key_env") and not entry.get("key_env"):
@@ -298,7 +301,7 @@ def _custom_provider_entry_to_provider_config(
     for field in (
         "name", "api_key", "key_env", "key_cmd", "models", "models_discovered", "context_length",
         "rate_limit_delay", "discover_models", "extra_body", "extra_headers",
-        "session_affinity_header", "ssl_ca_cert", "ssl_verify", "catalog_provider"):
+        "session_affinity_header", "ssl_ca_cert", "ssl_verify", "catalog_provider", "claude_code_identity"):
         if field in normalized:
             provider_entry[field] = normalized[field]
     if "model" in normalized:

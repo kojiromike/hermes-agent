@@ -283,6 +283,9 @@ def _match_new_style_provider(
         key_cmd = _clean(entry.get("key_cmd", ""))
         if key_cmd:
             result["key_cmd"] = key_cmd
+        if "claude_code_identity" in entry:
+            from agent.command_token_source import entry_claude_code_identity
+            result["claude_code_identity"] = entry_claude_code_identity(entry)
         # v12 migration writes ``transport``; hand-edited configs may still use ``api_mode``.
         # Accept both or migrated configs silently downgrade to chat_completions.
         _lift_common_custom_fields(

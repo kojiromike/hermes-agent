@@ -103,3 +103,24 @@ def test_key_cmd_declared_not_claude_code_skips_identity_without_minting(monkeyp
     headers = agent._anthropic_client._custom_headers
     assert "user-agent" not in headers and "x-app" not in headers
     assert not any(beta in headers.get("anthropic-beta", "") for beta in _OAUTH_ONLY_BETAS)
+
+
+@pytest.mark.parametrize(("declared", "expected"), [("false", False), (None, True)])
+def test_claude_code_identity_survives_config_resolution_on_main_and_aux(tmp_path, monkeypatch, declared, expected):
+    """The key reaches the token source through the config loader, the named runtime route and the
+    auxiliary route alike; normalization once dropped it as an unknown key, so the flag stayed True."""
+    pytest.importorskip("anthropic")
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    identity = f"    claude_code_identity: {declared}\n" if declared else ""
+    (tmp_path / "config.yaml").write_text(
+        "model:\n  default: claude-sonnet-5-5\n  provider: anthropic\n"
+        "providers:\n  anthropic:\n    api: https://api.anthropic.com\n    transport: anthropic_messages\n"
+        f"    key_cmd: printf {OAUTH}\n{identity}")
+    from agent.auxiliary_client import resolve_provider_client
+    from hermes_cli.runtime_provider import resolve_runtime_provider
+
+    runtime = resolve_runtime_provider(requested="anthropic")
+    assert anthropic_route_is_oauth(runtime["base_url"], runtime["api_key"], provider=runtime["provider"]) is expected
+    client, _model = resolve_provider_client("anthropic", "claude-haiku-5-5")
+    assert client.chat.completions._is_oauth is expected
