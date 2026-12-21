@@ -6,12 +6,12 @@
 # hermes-webui imports Hermes's own modules, so it runs on Hermes's Python,
 # not in its own image. Its published image is only the source of its code.
 
-FROM ghcr.io/nesquena/hermes-webui:0.52.757@sha256:322aa62ee4bc6897f46bc59aa9669ac460e2119d5fcc22efdc5c3f833562747c AS webui
+FROM ghcr.io/nesquena/hermes-webui:0.52.797@sha256:9a43f2f2d8228cf23c9c4bb7461a51aecfea9ab68978b214445aef67c5db8925 AS webui
 
 # Hermes's Python (3.14) lacks PyYAML, which hermes-webui needs. It goes in a
 # directory of its own, on the web UI's PYTHONPATH only, so Hermes's
 # environment is unchanged.
-FROM python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS webui-site
+FROM python:3.14-slim@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76 AS webui-site
 COPY webui-requirements.txt /tmp/webui-requirements.txt
 RUN pip install --no-cache-dir --require-hashes --only-binary=:all: \
       --target /out/site -r /tmp/webui-requirements.txt
